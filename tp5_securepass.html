@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SecurePass Generator — Ali Bouzayen</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --accent: #1A73E8;
+    --accent2: #4DA3FF;
+    --bg: #060C18;
+    --card: #0C1424;
+    --card2: #121D30;
+    --border: rgba(26,115,232,0.2);
+    --border2: rgba(255,255,255,0.07);
+    --text: #E0EEFF;
+    --muted: #5A7099;
+    --success: #4ADE80;
+    --warning: #FACC15;
+    --danger: #F87171;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+
+  /* BG GLOW */
+  body::before {
+    content:''; position:fixed; top:-200px; left:50%; transform:translateX(-50%);
+    width:600px; height:400px; border-radius:50%;
+    background:radial-gradient(ellipse,rgba(26,115,232,0.12),transparent 70%);
+    pointer-events:none; z-index:0;
+  }
+
+  header {
+    background:rgba(6,12,24,0.96); backdrop-filter:blur(20px);
+    border-bottom:1px solid var(--border); padding:0 2rem;
+    height:64px; display:flex; align-items:center; justify-content:space-between;
+    position:sticky; top:0; z-index:100;
+  }
+  .logo { font-family:'Syne',sans-serif; font-size:1.2rem; font-weight:800; }
+  .logo span { color:var(--accent2); }
+  .secure-badge {
+    display:flex; align-items:center; gap:6px;
+    background:rgba(74,222,128,0.08); border:1px solid rgba(74,222,128,0.2);
+    border-radius:8px; padding:5px 12px;
+    font-size:0.78rem; color:#86EFAC;
+  }
+
+  main { max-width:900px; margin:0 auto; padding:3rem 2rem; position:relative; z-index:1; }
+
+  .page-grid { display:grid; grid-template-columns:1fr 300px; gap:24px; }
+  @media(max-width:800px) { .page-grid { grid-template-columns:1fr; } }
+
+  /* LEFT */
+  .left-col { display:flex; flex-direction:column; gap:20px; }
+
+  /* Password Output */
+  .pass-output-card {
+    background:var(--card); border:1px solid var(--border);
+    border-radius:18px; padding:28px;
+    position:relative; overflow:hidden;
+  }
+  .pass-output-card::before {
+    content:''; position:absolute; top:0; left:0; right:0; height:1px;
+    background:linear-gradient(90deg,transparent,var(--accent2),transparent);
+  }
+
+  .pass-label { font-size:0.72rem; text-transform:uppercase; letter-spacing:0.12em; color:var(--muted); margin-bottom:14px; }
+
+  .pass-display {
+    font-family:'JetBrains Mono',monospace;
+    font-size:1.3rem; font-weight:700; letter-spacing:0.1em;
+    color:var(--accent2); word-break:break-all; line-height:1.6;
+    min-height:40px; margin-bottom:18px;
+    padding:14px 16px;
+    background:rgba(26,115,232,0.07); border:1px solid rgba(26,115,232,0.18);
+    border-radius:12px;
+  }
+  .pass-display.empty { color:var(--muted); font-size:1rem; }
+
+  .pass-actions { display:flex; gap:10px; }
+  .btn-generate {
+    flex:2; background:var(--accent); border:none; border-radius:10px;
+    padding:13px; color:#fff; font-family:'Syne',sans-serif; font-weight:700;
+    font-size:0.92rem; cursor:pointer; transition:all 0.2s;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .btn-generate:hover { background:var(--accent2); transform:translateY(-1px); box-shadow:0 8px 24px rgba(26,115,232,0.35); }
+  .btn-copy {
+    flex:1; background:rgba(255,255,255,0.05); border:1px solid var(--border2);
+    border-radius:10px; padding:13px; color:var(--muted);
+    font-size:0.9rem; cursor:pointer; transition:all 0.2s;
+    display:flex; align-items:center; justify-content:center; gap:6px;
+  }
+  .btn-copy:hover { background:rgba(255,255,255,0.09); color:var(--text); }
+  .btn-copy.copied { background:rgba(74,222,128,0.1); border-color:rgba(74,222,128,0.3); color:var(--success); }
+
+  /* Strength */
+  .strength-card {
+    background:var(--card); border:1px solid var(--border2);
+    border-radius:14px; padding:20px;
+  }
+  .strength-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+  .strength-title { font-family:'Syne',sans-serif; font-weight:700; font-size:0.9rem; }
+  .strength-badge {
+    font-size:0.80rem; font-weight:700; padding:4px 12px; border-radius:20px;
+  }
+  .strength-segs { display:flex; gap:5px; margin-bottom:10px; }
+  .s-seg { flex:1; height:6px; border-radius:4px; background:rgba(255,255,255,0.08); transition:background 0.3s; }
+  .strength-info { font-size:0.80rem; color:var(--muted); line-height:1.6; }
+
+  /* Options */
+  .options-card {
+    background:var(--card); border:1px solid var(--border2);
+    border-radius:14px; padding:20px;
+  }
+  .options-title { font-family:'Syne',sans-serif; font-weight:700; font-size:0.9rem; margin-bottom:16px; }
+  .options-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; }
+  .opt-toggle {
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    background:rgba(255,255,255,0.03); border:1px solid var(--border2);
+    border-radius:10px; padding:12px 14px; cursor:pointer;
+    transition:all 0.2s;
+  }
+  .opt-toggle.active { background:rgba(26,115,232,0.08); border-color:rgba(26,115,232,0.3); }
+  .opt-label { font-size:0.83rem; }
+  .opt-ex { font-size:0.68rem; color:var(--muted); font-family:'JetBrains Mono',monospace; }
+  .toggle-switch {
+    width:32px; height:18px; border-radius:20px; position:relative; flex-shrink:0;
+    transition:background 0.2s; cursor:pointer;
+  }
+  .toggle-switch.on { background:var(--accent); }
+  .toggle-switch.off { background:rgba(255,255,255,0.12); }
+  .toggle-switch::after {
+    content:''; width:14px; height:14px; background:white; border-radius:50%;
+    position:absolute; top:2px; transition:left 0.2s;
+    box-shadow:0 1px 3px rgba(0,0,0,0.3);
+  }
+  .toggle-switch.on::after { left:16px; }
+  .toggle-switch.off::after { left:2px; }
+
+  /* Slider */
+  .slider-section { }
+  .slider-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+  .slider-lbl { font-size:0.78rem; color:var(--muted); }
+  .slider-val { font-family:'Syne',sans-serif; font-weight:700; font-size:1rem; color:var(--accent2); }
+  input[type=range] {
+    width:100%; height:6px; -webkit-appearance:none; appearance:none;
+    background:rgba(255,255,255,0.08); border-radius:10px; outline:none;
+    cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance:none; appearance:none;
+    width:18px; height:18px; border-radius:50%; background:var(--accent2);
+    cursor:pointer; box-shadow:0 0 0 3px rgba(77,163,255,0.2);
+    transition:box-shadow 0.2s;
+  }
+  input[type=range]::-webkit-slider-thumb:hover { box-shadow:0 0 0 5px rgba(77,163,255,0.3); }
+  .slider-ticks { display:flex; justify-content:space-between; font-size:0.65rem; color:var(--muted); margin-top:5px; }
+
+  /* RIGHT */
+  .right-col { display:flex; flex-direction:column; gap:16px; }
+
+  .panel {
+    background:var(--card); border:1px solid var(--border2);
+    border-radius:14px; padding:20px;
+  }
+  .panel-title { font-family:'Syne',sans-serif; font-weight:700; font-size:0.88rem; color:var(--accent2); margin-bottom:16px; text-transform:uppercase; letter-spacing:0.06em; }
+
+  .char-sets { display:flex; flex-direction:column; gap:8px; }
+  .char-set-row {
+    display:flex; align-items:center; gap:10px;
+    background:rgba(255,255,255,0.03); border:1px solid var(--border2);
+    border-radius:8px; padding:10px 12px;
+  }
+  .cs-indicator { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+  .cs-label { flex:1; font-size:0.82rem; }
+  .cs-sample { font-family:'JetBrains Mono',monospace; font-size:0.72rem; color:var(--muted); }
+  .cs-check { font-size:0.9rem; }
+
+  /* History */
+  .hist-list { display:flex; flex-direction:column; gap:6px; max-height:240px; overflow-y:auto; }
+  .hist-list::-webkit-scrollbar { width:3px; }
+  .hist-list::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.1); border-radius:4px; }
+  .hist-item {
+    display:flex; align-items:center; gap:8px;
+    background:rgba(255,255,255,0.03); border:1px solid var(--border2);
+    border-radius:8px; padding:8px 10px; cursor:pointer;
+    transition:all 0.2s;
+  }
+  .hist-item:hover { background:rgba(26,115,232,0.07); border-color:var(--border); }
+  .hist-pass { font-family:'JetBrains Mono',monospace; font-size:0.72rem; color:var(--accent2); flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .hist-copy { font-size:0.7rem; color:var(--muted); flex-shrink:0; }
+  .empty-hist { text-align:center; color:var(--muted); font-size:0.80rem; padding:1rem 0; }
+
+  /* Entropy */
+  .entropy-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .entropy-item { background:rgba(255,255,255,0.03); border:1px solid var(--border2); border-radius:9px; padding:12px; }
+  .entropy-val { font-family:'Syne',sans-serif; font-weight:700; font-size:1.1rem; color:var(--accent2); }
+  .entropy-lbl { font-size:0.68rem; color:var(--muted); margin-top:2px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Secure<span>Pass</span></div>
+  <div class="secure-badge">🔒 Génération locale sécurisée</div>
+</header>
+
+<main>
+  <div class="page-grid">
+    <!-- LEFT -->
+    <div class="left-col">
+      <div class="pass-output-card">
+        <div class="pass-label">Mot de passe généré</div>
+        <div class="pass-display empty" id="pass-display">Cliquez sur "Générer" →</div>
+        <div class="pass-actions">
+          <button class="btn-generate" onclick="generatePassword()">⚡ Générer</button>
+          <button class="btn-copy" id="copy-btn" onclick="copyPassword()">📋 Copier</button>
+        </div>
+      </div>
+
+      <div class="strength-card">
+        <div class="strength-header">
+          <div class="strength-title">Niveau de sécurité</div>
+          <div class="strength-badge" id="strength-badge" style="background:rgba(255,255,255,0.05);color:var(--muted)">—</div>
+        </div>
+        <div class="strength-segs">
+          <div class="s-seg" id="ss1"></div>
+          <div class="s-seg" id="ss2"></div>
+          <div class="s-seg" id="ss3"></div>
+          <div class="s-seg" id="ss4"></div>
+        </div>
+        <div class="strength-info" id="strength-info">Configurez vos options et générez un mot de passe.</div>
+      </div>
+
+      <div class="options-card">
+        <div class="options-title">Options de composition</div>
+        <div class="options-grid">
+          <div class="opt-toggle active" id="tog-upper" onclick="toggleOpt('upper')">
+            <div><div class="opt-label">Majuscules</div><div class="opt-ex">A B C D E</div></div>
+            <div class="toggle-switch on" id="sw-upper"></div>
+          </div>
+          <div class="opt-toggle active" id="tog-lower" onclick="toggleOpt('lower')">
+            <div><div class="opt-label">Minuscules</div><div class="opt-ex">a b c d e</div></div>
+            <div class="toggle-switch on" id="sw-lower"></div>
+          </div>
+          <div class="opt-toggle active" id="tog-digits" onclick="toggleOpt('digits')">
+            <div><div class="opt-label">Chiffres</div><div class="opt-ex">0 1 2 3 4</div></div>
+            <div class="toggle-switch on" id="sw-digits"></div>
+          </div>
+          <div class="opt-toggle active" id="tog-symbols" onclick="toggleOpt('symbols')">
+            <div><div class="opt-label">Symboles</div><div class="opt-ex">@ # $ % !</div></div>
+            <div class="toggle-switch on" id="sw-symbols"></div>
+          </div>
+        </div>
+
+        <div class="slider-section">
+          <div class="slider-header">
+            <div class="slider-lbl">Longueur du mot de passe</div>
+            <div class="slider-val" id="len-val">16 caractères</div>
+          </div>
+          <input type="range" id="len-slider" min="6" max="64" value="16" oninput="updateLength(this.value)" />
+          <div class="slider-ticks"><span>6</span><span>16</span><span>32</span><span>48</span><span>64</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="right-col">
+      <div class="panel">
+        <div class="panel-title">Jeux de caractères</div>
+        <div class="char-sets" id="char-sets-display">
+          <div class="char-set-row">
+            <div class="cs-indicator" style="background:#4DA3FF"></div>
+            <div class="cs-label">Majuscules</div>
+            <div class="cs-sample">A-Z</div>
+            <div class="cs-check" id="cs-upper">✅</div>
+          </div>
+          <div class="char-set-row">
+            <div class="cs-indicator" style="background:#7B4FCC"></div>
+            <div class="cs-label">Minuscules</div>
+            <div class="cs-sample">a-z</div>
+            <div class="cs-check" id="cs-lower">✅</div>
+          </div>
+          <div class="char-set-row">
+            <div class="cs-indicator" style="background:#FACC15"></div>
+            <div class="cs-label">Chiffres</div>
+            <div class="cs-sample">0-9</div>
+            <div class="cs-check" id="cs-digits">✅</div>
+          </div>
+          <div class="char-set-row">
+            <div class="cs-indicator" style="background:#F87171"></div>
+            <div class="cs-label">Symboles</div>
+            <div class="cs-sample">!@#$</div>
+            <div class="cs-check" id="cs-symbols">✅</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Entropie & stats</div>
+        <div class="entropy-row">
+          <div class="entropy-item"><div class="entropy-val" id="ent-val">—</div><div class="entropy-lbl">Bits d'entropie</div></div>
+          <div class="entropy-item"><div class="entropy-val" id="pool-val">—</div><div class="entropy-lbl">Taille du pool</div></div>
+          <div class="entropy-item"><div class="entropy-val" id="len-ent-val">16</div><div class="entropy-lbl">Longueur</div></div>
+          <div class="entropy-item"><div class="entropy-val" id="crack-val">—</div><div class="entropy-lbl">Résistance</div></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Historique</div>
+        <div class="hist-list" id="hist-list">
+          <div class="empty-hist">Aucun mot de passe généré.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+  const CHARSETS = {
+    upper:   'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+    lower:   'abcdefghijklmnopqrstuvwxyz',
+    digits:  '0123456789',
+    symbols: '!@#$%^&*()_+-=[]{}|;:,.<>?'
+  };
+
+  let opts = { upper:true, lower:true, digits:true, symbols:true };
+  let currentPass = '';
+  let history = [];
+  let length = 16;
+
+  function toggleOpt(key) {
+    const active = Object.values(opts).filter(Boolean).length;
+    if (opts[key] && active <= 1) return; // keep at least 1
+    opts[key] = !opts[key];
+    document.getElementById('tog-'+key).classList.toggle('active', opts[key]);
+    const sw = document.getElementById('sw-'+key);
+    sw.className = 'toggle-switch ' + (opts[key]?'on':'off');
+    document.getElementById('cs-'+key).textContent = opts[key] ? '✅' : '—';
+    updateEntropy();
+  }
+
+  function updateLength(val) {
+    length = parseInt(val);
+    document.getElementById('len-val').textContent = length + ' caractères';
+    document.getElementById('len-ent-val').textContent = length;
+    updateEntropy();
+  }
+
+  function getPool() {
+    let pool = '';
+    if (opts.upper) pool += CHARSETS.upper;
+    if (opts.lower) pool += CHARSETS.lower;
+    if (opts.digits) pool += CHARSETS.digits;
+    if (opts.symbols) pool += CHARSETS.symbols;
+    return pool;
+  }
+
+  function updateEntropy() {
+    const pool = getPool();
+    const bits = (Math.log2(pool.length) * length).toFixed(1);
+    document.getElementById('ent-val').textContent = bits;
+    document.getElementById('pool-val').textContent = pool.length;
+
+    let crack;
+    if (bits >= 128) crack = '★★★★★';
+    else if (bits >= 96) crack = '★★★★☆';
+    else if (bits >= 72) crack = '★★★☆☆';
+    else if (bits >= 48) crack = '★★☆☆☆';
+    else crack = '★☆☆☆☆';
+    document.getElementById('crack-val').textContent = crack;
+  }
+
+  function generatePassword() {
+    const pool = getPool();
+    if (!pool) return;
+
+    // Crypto-quality random via getRandomValues
+    const arr = new Uint32Array(length);
+    crypto.getRandomValues(arr);
+
+    let pass = '';
+    // Ensure at least one char from each active set
+    const activeSets = Object.entries(opts).filter(([,v])=>v).map(([k])=>CHARSETS[k]);
+    for (const set of activeSets) {
+      const ri = new Uint32Array(1);
+      crypto.getRandomValues(ri);
+      pass += set[ri[0] % set.length];
+    }
+    // Fill rest
+    for (let i = activeSets.length; i < length; i++) {
+      pass += pool[arr[i] % pool.length];
+    }
+    // Shuffle
+    pass = pass.split('').sort(()=>Math.random()-0.5).join('');
+
+    currentPass = pass;
+    const display = document.getElementById('pass-display');
+    display.textContent = pass;
+    display.classList.remove('empty');
+
+    // Strength
+    computeStrength(pass);
+    updateEntropy();
+    addToHistory(pass);
+  }
+
+  function computeStrength(pass) {
+    let score = 0;
+    if (pass.length >= 12) score++;
+    if (pass.length >= 20) score++;
+    if (/[A-Z]/.test(pass) && /[a-z]/.test(pass)) score++;
+    if (/[0-9]/.test(pass) && /[^A-Za-z0-9]/.test(pass)) score++;
+    score = Math.min(score, 4);
+
+    const levels = [
+      { label:'Très faible', color:'#F87171', info:'Augmentez la longueur et diversifiez les caractères.' },
+      { label:'Faible',      color:'#FB923C', info:'Ajoutez des symboles et augmentez la longueur.' },
+      { label:'Moyen',       color:'#FACC15', info:'Correct, mais peut être amélioré.' },
+      { label:'Fort',        color:'#86EFAC', info:'Bonne sécurité pour la plupart des usages.' },
+      { label:'Très fort',   color:'#4ADE80', info:'Excellent ! Mot de passe très difficile à craquer.' },
+    ];
+    const lvl = levels[score];
+
+    const badge = document.getElementById('strength-badge');
+    badge.textContent = lvl.label;
+    badge.style.background = lvl.color + '22';
+    badge.style.color = lvl.color;
+    badge.style.border = '1px solid ' + lvl.color + '44';
+    document.getElementById('strength-info').textContent = lvl.info;
+
+    for (let i=1;i<=4;i++) {
+      document.getElementById('ss'+i).style.background = i<=score+1 ? lvl.color : 'rgba(255,255,255,0.08)';
+    }
+  }
+
+  function copyPassword() {
+    if (!currentPass) return;
+    navigator.clipboard.writeText(currentPass).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.textContent = '✅ Copié !';
+      btn.classList.add('copied');
+      setTimeout(() => {
+        btn.textContent = '📋 Copier';
+        btn.classList.remove('copied');
+      }, 2000);
+    }).catch(() => {
+      // Fallback
+      const ta = document.createElement('textarea');
+      ta.value = currentPass;
+      document.body.appendChild(ta);
+      ta.select(); document.execCommand('copy');
+      document.body.removeChild(ta);
+    });
+  }
+
+  function addToHistory(pass) {
+    history.unshift(pass);
+    if (history.length > 10) history.pop();
+    renderHistory();
+  }
+
+  function renderHistory() {
+    const el = document.getElementById('hist-list');
+    if (history.length === 0) {
+      el.innerHTML = '<div class="empty-hist">Aucun mot de passe généré.</div>';
+      return;
+    }
+    el.innerHTML = history.map((p,i) => `
+      <div class="hist-item" onclick="useFromHistory('${p}')">
+        <div class="hist-pass">${p}</div>
+        <div class="hist-copy">📋</div>
+      </div>
+    `).join('');
+  }
+
+  function useFromHistory(pass) {
+    currentPass = pass;
+    const display = document.getElementById('pass-display');
+    display.textContent = pass;
+    display.classList.remove('empty');
+    computeStrength(pass);
+    navigator.clipboard.writeText(pass).catch(()=>{});
+    const btn = document.getElementById('copy-btn');
+    btn.textContent = '✅ Copié !'; btn.classList.add('copied');
+    setTimeout(()=>{ btn.textContent='📋 Copier'; btn.classList.remove('copied'); },2000);
+  }
+
+  // Init
+  updateEntropy();
+</script>
+</body>
+</html>
